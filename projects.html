@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Dhruv Bhardwaj is building Infiny and figuring out how to make unbreakable agents.">
+  <meta name="description" content="Selected projects by Dhruv Bhardwaj, from football analytics and browser games to small apps and developer tools.">
   <title>Projects | dhruv bhardwaj</title>
   <link rel="icon" href="data:,">
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="projects-page">
   <header>
     <nav aria-label="Main navigation">
       <a href="index.html">home</a>
@@ -19,9 +19,81 @@
     <button id="theme-toggle" type="button" hidden>dark mode</button>
   </header>
 
-  <main>
+  <main class="projects-layout">
     <h1>projects</h1>
-    <p>coming soon.</p>
+
+    <nav class="project-nav" aria-label="Project sections">
+      <a href="#personal">personal</a>
+      <a href="#tools">tools</a>
+      <a href="#learning">learning</a>
+      <a href="#for-fun">for fun</a>
+    </nav>
+
+    <div class="project-sections">
+      <section class="project-section" id="personal">
+        <h2>personal</h2>
+        <ul class="project-list" role="list">
+          <li>
+            <h3>SliceLog</h3>
+            <p>An iOS pizza journal for logging each slice with a photo, tasting notes, and a score.</p>
+            <p class="project-tags">#iOS #SwiftUI</p>
+          </li>
+          <li>
+            <h3>Meals Me</h3>
+            <p>An AI meal-planning prototype that suggests what to eat next based on your goals and what you’ve already eaten.</p>
+            <p class="project-tags">#AI #MealPlanning</p>
+          </li>
+          <li>
+            <h3><a href="https://github.com/dhruvbhrdwj/keysafe">Key Safe</a></h3>
+            <p>My personal encrypted vault for API keys and secrets.</p>
+            <p class="project-tags">#Encryption #LocalFirst</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="project-section" id="tools">
+        <h2>tools</h2>
+        <ul class="project-list" role="list">
+          <li>
+            <h3><a href="https://github.com/dhruvbhrdwj/card-to-contact">Card Scanner</a></h3>
+            <p>A macOS menu bar app that reads business cards offline and lets you review the details before saving them to Contacts.</p>
+            <p class="project-tags">#macOS #OCR</p>
+          </li>
+          <li>
+            <h3><a href="https://github.com/dhruvbhrdwj/khetanshu-upsc-trakr">Quota</a></h3>
+            <p>I built this study tracker for a friend who uses it to prepare for the UPSC exam. It spreads missed study hours across the rest of the week.</p>
+            <p class="project-tags">#StudyTracker #UPSC</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="project-section" id="learning">
+        <h2>learning</h2>
+        <ul class="project-list" role="list">
+          <li>
+            <h3><a href="https://github.com/dhruvbhrdwj/hardhat-fund-me">Hardhat Fund Me</a></h3>
+            <p>A Solidity crowdfunding contract that checks ETH contributions against a US-dollar minimum using a Chainlink price feed.</p>
+            <p class="project-tags">#Solidity</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="project-section" id="for-fun">
+        <h2>for fun</h2>
+        <ul class="project-list" role="list">
+          <li>
+            <h3>Football Tactics Live</h3>
+            <p>I’m working on a CNN to predict which passes are likely to reach a teammate.</p>
+            <p class="project-tags">#CNN #FootballAnalytics</p>
+          </li>
+          <li>
+            <h3><a href="https://github.com/dhruvbhrdwj/doom-india-3js">Monsoon Gate</a></h3>
+            <p>A Doom-inspired browser game.</p>
+            <p class="project-tags">#ThreeJS</p>
+          </li>
+        </ul>
+      </section>
+    </div>
   </main>
 
   <footer>
