@@ -516,13 +516,37 @@
   const ctx = canvas.getContext("2d");
   const art = document.createElement("canvas");
   const actx = art.getContext("2d");
-  let AW = 0, AH = 0, SCALE = 3, img, buf, zb, idb, kb, eb;
+  let AW = 0, AH = 0, img, buf, zb, idb, kb, eb;
+
+  // On wide screens, leave room for everything else so the whole page fits without scrolling.
+  function heightBudget() {
+    if (window.innerWidth < 768) return Infinity;
+    const px = (v) => parseFloat(v) || 0;
+    let used = 0;
+    const others = [document.querySelector("body > header"), document.querySelector("body > footer"),
+      figure.querySelector("figcaption"), ...[...figure.parentElement.children].filter((el) => el !== figure)];
+    for (const el of others) {
+      if (!el) continue;
+      const cs = getComputedStyle(el);
+      used += el.offsetHeight + px(cs.marginTop) + px(cs.marginBottom);
+    }
+    const body = getComputedStyle(document.body), main = getComputedStyle(figure.parentElement);
+    used += px(body.paddingTop) + px(body.paddingBottom) + px(main.paddingTop) + px(main.paddingBottom);
+    used += px(getComputedStyle(figure).marginBottom) + 8;
+    return Math.max(220, window.innerHeight - used);
+  }
 
   function resize() {
+    const dpr = window.devicePixelRatio || 1;
     const cssW = Math.min(figure.clientWidth || 360, 560);
-    SCALE = cssW >= 480 ? 4 : 3;
-    AW = Math.floor(cssW / SCALE);
-    AH = 126;
+    AH = 118;
+    // S = device pixels per art pixel: always a whole number so pixels stay crisp
+    const S = Math.max(Math.round(2 * dpr), Math.min(
+      Math.floor(4 * dpr),
+      Math.floor((heightBudget() * dpr) / (AH + 2)),
+      Math.floor((cssW * dpr) / 112),
+    ));
+    AW = Math.floor((cssW * dpr) / S);
     art.width = AW; art.height = AH;
     img = actx.createImageData(AW, AH);
     buf = new Uint32Array(img.data.buffer);
@@ -530,8 +554,6 @@
     idb = new Uint8Array(AW * AH);
     kb = new Uint8Array(AW * AH);
     eb = new Uint8Array(AW * AH);
-    const dpr = window.devicePixelRatio || 1;
-    const S = Math.max(1, Math.round(SCALE * dpr));
     canvas.width = AW * S;
     canvas.height = AH * S + S * 2;
     canvas.style.width = `${(AW * S) / dpr}px`;
@@ -955,7 +977,7 @@
     const pointerFresh = NOW - state.pointerT < 3;
     state.look = lerp(state.look, pointerFresh ? 1 : 0, 0.08);
 
-    CX = AW / 2; CY = AH - 38;
+    CX = AW / 2; CY = AH - 36;
     setCamera(state.yaw, state.elev * DEG);
 
     buf.fill(0); zb.fill(-1e9); idb.fill(0); kb.fill(0); eb.fill(0);
@@ -1101,6 +1123,7 @@
   darkQuery.addEventListener("change", requestFrame);
   reduceMotion.addEventListener("change", requestFrame);
   new ResizeObserver(resize).observe(figure);
+  window.addEventListener("resize", resize);
 
   updateUi();
   resize();
