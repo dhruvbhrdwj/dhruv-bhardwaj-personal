@@ -196,9 +196,16 @@ p {
 }
 
 footer {
+  row-gap: 0;
   padding-top: 0.625rem;
   border-top: 1px solid var(--rule);
   color: var(--muted);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.125rem;
 }
 
 .home {
