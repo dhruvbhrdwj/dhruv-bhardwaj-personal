@@ -1067,11 +1067,9 @@
 
   /* ---------- interaction ---------- */
 
-  const buttons = [...document.querySelectorAll("[data-sprite-mode]")];
 
   function updateUi() {
     const m = state.pending || state.mode;
-    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.spriteMode === m));
     canvas.setAttribute("aria-label", `A blocky pixel-art Dhruv on a floating grass island, ${LABELS[m]}.`);
   }
 
@@ -1085,7 +1083,6 @@
     requestFrame();
   }
 
-  for (const b of buttons) b.addEventListener("click", () => requestMode(b.dataset.spriteMode, true));
 
   let drag = null;
   canvas.addEventListener("pointerdown", (e) => {
