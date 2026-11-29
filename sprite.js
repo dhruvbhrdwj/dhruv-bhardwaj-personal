@@ -17,7 +17,7 @@
   figure.hidden = false;
 
   const LOOK = {
-    skin: "#b47a52", skinDark: "#9c6443", mouth: "#6e3b2c",
+    skin: "#d9a47e", skinDark: "#c28a63", mouth: "#8f4b3b",
     hair: "#2a201a", hairLight: "#3b2d23",
     eyeWhite: "#f4f1ea", iris: "#3b2618",
     hoodie: "#2f5a9e", hoodieDark: "#244a83", logo: "#f3efe4",
@@ -190,7 +190,7 @@
       });
       v.box(-3, 2, 7, 3, 3, 12, (x, y, z) => vary(L.hoodieDark, 0.05, x, y, z, 3)); // hood
     } else {
-      const num = [".#. ###", "##. #.#", ".#. #.#", ".#. #.#", "### ###"];
+      const num = ["### ###", "..# #..", "### ###", "#.. ..#", "### ###"];
       v.box(-4, -2, 0, 4, 2, 12, (x, y, z) => {
         const base = vary(L.jersey, 0.05, x, y, z, 4);
         if (y === -2) {
