@@ -1,5 +1,5 @@
 /*
- * A blocky, voxel version of me that plays football, makes music and writes code.
+ * A blocky, voxel version of me that plays football, makes music and trains models.
  *
  * Rendered the sprite-stacking way: every body part and prop is a small voxel
  * model with its own hinge pivot. Each frame all parts are splatted into one
@@ -26,11 +26,11 @@
     sock: "#c9352f", boot: "#1d1e22",
   };
 
-  const MODES = ["football", "music", "code"];
+  const MODES = ["football", "music", "ml"];
   const LABELS = {
     football: "playing football",
     music: "making music",
-    code: "writing code",
+    ml: "training models",
   };
 
   /* ---------- small helpers ---------- */
@@ -396,6 +396,8 @@
     "0": ["###", "#.#", "#.#", "#.#", "###"],
     "1": [".#.", "##.", ".#.", ".#.", "###"],
     check: ["....##", "...##.", "##.##.", ".###..", "..#..."],
+    sigma: ["###", "#..", ".#.", "#..", "###"],
+    down: ["#....", ".#...", "..#.#", "...##", "..###"],
     dot: ["#"],
     spark: [".#.", "###", ".#."],
   };
@@ -550,7 +552,7 @@
   const state = {
     mode: "football", pending: null, transT0: 0, modeT0: 0, reveal: 1,
     yawBase: -22, elev: 26, swing: 1, lastDrag: -99, autoplayAt: 0,
-    pointer: null, pointerT: -99, look: 0, lastBeat: -1, lastTouch: -1, lastCode: -1, lastSteam: -1,
+    pointer: null, pointerT: -99, look: 0, lastBeat: -1, lastTouch: -1, lastTrain: -1, lastRun: -1, lastSteam: -1,
   };
   let particles = [];
   let NOW = 0, MT = 0, NIGHT = false, BLINK = false, BEAT = 0;
@@ -558,7 +560,7 @@
   /* ---------- animated texels ---------- */
 
   const C = {
-    chalk: packHex("#f1f1e8"), screenBg: packHex("#1a1f2b"), eqOff: packHex("#30333a"), padOff: packHex("#2b2d33"),
+    chalk: packHex("#f1f1e8"), screenBg: packHex("#1a1f2b"), axis: packHex("#3a4357"), curve: packHex("#5cc8ff"), curveHead: packHex("#ffffff"), eqOff: packHex("#30333a"), padOff: packHex("#2b2d33"),
     skin: packHex(LOOK.skin),
   };
   const SYNTAX = ["#c792ea", "#82aaff", "#c3e88d", "#f78c6c", "#89ddff", "#ffcb6b"].map(packHex);
@@ -588,28 +590,28 @@
       return C.padOff;
     }
     if (tag >= 1000) {
+      // a loss curve that draws itself left to right on every training run
       const row = (tag - 1000) >> 4, col = (tag - 1000) & 15;
-      const line = Math.floor(MT * 1.7) + row;
-      if (row === 4 && Math.floor(MT * 1.7) % 2 === 0) {
-        // blinking cursor on the last line
-        const end = codeLine(line);
-        if (col === (end ? end.indent + end.len : 0)) return SYNTAX[4];
+      const run = Math.floor(MT / RUN), shown = clamp((MT % RUN) / 4.2, 0, 1) * 7;
+      if (col <= shown) {
+        const r = lossRow(col, run), prev = col > 0 ? lossRow(col - 1, run) : r;
+        if (row >= Math.min(r, prev + 1) && row <= Math.max(r, prev - 1) || row === r) {
+          return col === Math.floor(shown) && shown < 7 ? C.curveHead : C.curve;
+        }
       }
-      const l = codeLine(line);
-      if (!l || col < l.indent || col >= l.indent + l.len) return C.screenBg;
-      return col < l.split ? SYNTAX[l.a] : SYNTAX[l.b];
+      if (row === 4 || col === 0) return C.axis;
+      return C.screenBg;
     }
     return -1;
   }
 
-  function codeLine(line) {
-    if (hash(line, 7, 3) < 0.2) return null;
-    const indent = Math.floor(hash(line, 1, 1) * 3) * 1;
-    const len = 2 + Math.floor(hash(line, 2, 2) * (7 - indent - 2));
-    return {
-      indent, len, split: indent + 1 + Math.floor(hash(line, 3, 3) * (len - 1)),
-      a: Math.floor(hash(line, 4, 4) * SYNTAX.length), b: Math.floor(hash(line, 5, 5) * SYNTAX.length),
-    };
+  // Seconds per training run on the laptop screen.
+  const RUN = 5.5;
+
+  // Screen row (0 = top) of the loss at a given step: falls fast, then flattens.
+  function lossRow(col, run) {
+    const v = clamp(0.08 + 0.92 * Math.exp(-col * 0.55) + (hash(col, run, 9) - 0.5) * 0.18, 0, 1);
+    return Math.round((1 - v) * 4);
   }
 
   function hsl(h) {
@@ -873,7 +875,7 @@
     out.props.push({ part: M.booth, m: ID, id: 3 });
   }
 
-  function sceneCode(tm, out, reveal) {
+  function sceneMl(tm, out, reveal) {
     const p = basePose();
     p.root = [0, 5, -4];
     p.legR.rx = p.legL.rx = -90 * DEG;
@@ -887,15 +889,20 @@
     p.armL.rx = (-62 - 3 * tap) * DEG; p.armL.rz = -14 * DEG;
     applyLook(p, 1);
     const ci = Math.floor(tm / 1.1);
-    if (ci !== state.lastCode && reveal > 0.9) {
-      state.lastCode = ci;
-      const big = ci % 6 === 5;
-      const chars = ["{", "}", "<", "/", ">", ";", "0", "1"];
+    if (ci !== state.lastTrain && reveal > 0.9) {
+      state.lastTrain = ci;
+      const glyphs = ["sigma", "down", "0", "1"];
       emit({
-        g: big ? "check" : chars[Math.floor(hash(ci, 3, 1) * chars.length)],
-        x: (ci % 2 ? 1 : -1) * (7 + hash(ci, 1, 1) * 3), y: -6, z: 16, vz: 5, sway: big ? 0 : 1 + hash(ci, 2, 2) * 3, life: 2,
-        col: big ? packHex("#5cff9d") : SYNTAX[ci % SYNTAX.length], em: true,
+        g: glyphs[Math.floor(hash(ci, 3, 1) * glyphs.length)],
+        x: (ci % 2 ? 1 : -1) * (7 + hash(ci, 1, 1) * 3), y: -6, z: 16, vz: 5, sway: 1 + hash(ci, 2, 2) * 3, life: 2,
+        col: SYNTAX[ci % SYNTAX.length], em: true,
       });
+    }
+    // a green tick each time the loss curve finishes drawing
+    const run = Math.floor((tm - 4.3) / RUN);
+    if (tm > 4.3 && run !== state.lastRun && reveal > 0.9) {
+      state.lastRun = run;
+      emit({ g: "check", x: 0, y: -9, z: 21, vz: 4, life: 1.8, col: packHex("#5cff9d"), em: true });
     }
     const si = Math.floor(tm / 0.35);
     if (si !== state.lastSteam && reveal > 0.9) {
@@ -926,7 +933,7 @@
         if (state.mode !== state.pending) {
           state.mode = state.pending;
           state.modeT0 = NOW;
-          state.lastBeat = state.lastTouch = state.lastCode = state.lastSteam = -1;
+          state.lastBeat = state.lastTouch = state.lastTrain = state.lastRun = state.lastSteam = -1;
           if (animate) spawnPoof(0, 3, 4);
           updateUi();
         }
@@ -957,7 +964,7 @@
     const scene = { pose: null, outfit: "hoodie", headwear: null, props: [], extra: [] };
     if (state.mode === "football") sceneFootball(MT, scene);
     else if (state.mode === "music") sceneMusic(MT, scene);
-    else sceneCode(MT, scene, state.reveal);
+    else sceneMl(MT, scene, state.reveal);
 
     const r = rig(scene.pose);
     const kit = M[scene.outfit];
