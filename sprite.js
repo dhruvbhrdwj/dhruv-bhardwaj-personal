@@ -116,11 +116,6 @@
     return part;
   }
 
-  // Paints a pixel pattern (rows top to bottom) through a callback.
-  function stamp(rows, fn) {
-    rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== "." && ch !== " ") fn(c, r, ch); }));
-  }
-
   /* ---------- character ---------- */
 
   const FACE = [
@@ -404,14 +399,6 @@
     dot: ["#"],
     spark: [".#.", "###", ".#."],
   };
-  const FONT = {
-    d: ["..#", "..#", "###", "#.#", "###"],
-    h: ["#..", "#..", "###", "#.#", "#.#"],
-    r: ["...", "...", "###", "#..", "#.."],
-    u: ["...", "...", "#.#", "#.#", "###"],
-    v: ["...", "...", "#.#", "#.#", ".#."],
-  };
-
   /* ---------- matrices (3×4, row-major) ---------- */
 
   const T = (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z];
@@ -997,7 +984,6 @@
     outline();
     if (NIGHT) bloom();
     drawPoofs();
-    nametag(r.head);
 
     actx.putImageData(img, 0, 0);
     const S = Number(canvas.dataset.s);
@@ -1039,25 +1025,6 @@
         if (BAYER[(yy & 3) * 4 + (xx & 3)] < (d2 <= 3 ? 9 : 4)) blend(j, r, g, b, d2 <= 3 ? 0.5 : 0.3);
       }
     }
-  }
-
-  function nametag(headM) {
-    const [hx, hy, hz] = apply(headM, 0, 0, 10.5);
-    const [px, py] = project(hx, hy, hz);
-    const text = "dhruv";
-    const tw = text.length * 4 - 1, w = tw + 4, h = 9;
-    const x0 = Math.round(px - w / 2), y0 = Math.round(py - h - 3);
-    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
-      if (x < 0 || x >= AW || y < 0 || y >= AH) continue;
-      const i = y * AW + x;
-      if (idb[i] === 17) continue;
-      blend(i, 0, 0, 0, NIGHT ? 0.5 : 0.42);
-    }
-    [...text].forEach((ch, k) => stamp(FONT[ch], (c, r) => {
-      const x = x0 + 2 + k * 4 + c, y = y0 + 2 + r;
-      if (x < 0 || x >= AW || y < 0 || y >= AH || idb[y * AW + x] === 17) return;
-      buf[y * AW + x] = pack(255, 255, 255);
-    }));
   }
 
   /* ---------- interaction ---------- */
