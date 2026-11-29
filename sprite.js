@@ -27,6 +27,8 @@
   };
 
   const MODES = ["football", "music", "ml"];
+  const LOOK_FOR = 2.5;      // seconds he'll watch the cursor before losing interest
+  const LOOK_COOLDOWN = 6;   // seconds before he can be distracted again
   const LABELS = {
     football: "playing football",
     music: "making music",
@@ -574,7 +576,7 @@
   const state = {
     mode: "football", pending: null, transT0: 0, modeT0: 0, reveal: 1,
     yawBase: -22, elev: 26, swing: 1, lastDrag: -99, autoplayAt: 0,
-    pointer: null, pointerT: -99, look: 0, lastBeat: -1, lastTouch: -1, lastTrain: -1, lastRun: -1, lastSteam: -1,
+    pointer: null, pointerT: -99, look: 0, lookFrom: -1, lookAgainAt: 0, lastBeat: -1, lastTouch: -1, lastTrain: -1, lastRun: -1, lastSteam: -1,
   };
   let particles = [];
   let NOW = 0, MT = 0, NIGHT = false, BLINK = false, BEAT = 0;
@@ -974,8 +976,15 @@
     state.swing = lerp(state.swing, sinceDrag > 3 ? 1 : 0, 0.03);
     const swing = animate ? Math.sin(NOW * 2 * Math.PI / 18) * 26 * state.swing : 0;
     state.yaw = (state.yawBase + swing) * DEG;
-    const pointerFresh = NOW - state.pointerT < 3;
-    state.look = lerp(state.look, pointerFresh ? 1 : 0, 0.08);
+    // Short attention span: glance at a moving cursor for a moment, then get back
+    // to the activity and ignore the cursor for a while before looking again.
+    const pointerFresh = NOW - state.pointerT < 1.5;
+    if (state.lookFrom < 0 && pointerFresh && NOW >= state.lookAgainAt) state.lookFrom = NOW;
+    if (state.lookFrom >= 0 && (!pointerFresh || NOW - state.lookFrom > LOOK_FOR)) {
+      state.lookFrom = -1;
+      state.lookAgainAt = NOW + LOOK_COOLDOWN;
+    }
+    state.look = lerp(state.look, state.lookFrom >= 0 ? 1 : 0, 0.08);
 
     CX = AW / 2; CY = AH - 36;
     setCamera(state.yaw, state.elev * DEG);
