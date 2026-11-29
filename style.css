@@ -200,3 +200,64 @@ footer {
   border-top: 1px solid var(--rule);
   color: var(--muted);
 }
+
+.home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: clamp(1rem, 4vh, 2.5rem);
+  text-align: center;
+}
+
+.sprite {
+  width: 100%;
+  margin: 0 0 1.5rem;
+}
+
+.sprite[hidden] {
+  display: none;
+}
+
+.sprite canvas {
+  display: block;
+  margin: 0 auto;
+  image-rendering: pixelated;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sprite canvas.dragging {
+  cursor: grabbing;
+}
+
+.sprite figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.sprite-modes {
+  display: flex;
+  gap: 1.125rem;
+}
+
+.sprite-modes button {
+  padding-block: 0.375rem;
+}
+
+.sprite-modes [aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.sprite-hint {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
