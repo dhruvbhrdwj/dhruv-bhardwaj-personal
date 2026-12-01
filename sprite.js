@@ -27,8 +27,6 @@
   };
 
   const MODES = ["football", "music", "ml"];
-  const LOOK_FOR = 2.5;      // seconds he'll watch the cursor before losing interest
-  const LOOK_COOLDOWN = 6;   // seconds before he can be distracted again
   const LABELS = {
     football: "playing football",
     music: "making music",
@@ -220,6 +218,13 @@
       if (z === -2) return L.trim;
       return vary(L.skin, 0.03, x, y, z);
     });
+    return bake(v);
+  }
+
+  // a thumb sticking up out of the fist, drawn on the arm during the thumbs up
+  function buildThumb() {
+    const v = new Vox();
+    v.box(-1, -4, -10, 1, -2, -8, (x, y, z) => vary(LOOK.skin, 0.03, x, y, z));
     return bake(v);
   }
 
@@ -434,7 +439,7 @@
     head: buildHead(), headphones: buildHeadphones(),
     hoodie: { body: buildBody("hoodie"), arm: buildArm("hoodie"), leg: buildLeg("hoodie") },
     kit: { body: buildBody("kit"), arm: buildArm("kit"), leg: buildLeg("kit") },
-    ball: buildBall(), island: buildIsland(),
+    thumb: buildThumb(), ball: buildBall(), island: buildIsland(),
     goal: buildGoal(), booth: buildBooth(), desk: buildDesk(), screen: buildScreen(),
   };
 
@@ -576,7 +581,7 @@
   const state = {
     mode: "football", pending: null, transT0: 0, modeT0: 0, reveal: 1,
     yawBase: -22, elev: 26, swing: 1, lastDrag: -99, autoplayAt: 0,
-    pointer: null, pointerT: -99, look: 0, lookFrom: -1, lookAgainAt: 0, lastBeat: -1, lastTouch: -1, lastTrain: -1, lastRun: -1, lastSteam: -1,
+    lastBeat: -1, lastTouch: -1, lastTrain: -1, lastRun: -1, lastSteam: -1,
   };
   let particles = [];
   let NOW = 0, MT = 0, NIGHT = false, BLINK = false, BEAT = 0;
@@ -831,24 +836,17 @@
 
   /* ---------- per-mode scenes ---------- */
 
+  // 0 → 1 → 0 bump between t0 and t1, for one-off gestures within a scene
+  function glance(tm, t0, t1) {
+    return smooth((tm - t0) / 0.35) * (1 - smooth((tm - t1) / 0.35));
+  }
+
+  const THUMB_UP = { rx: -115 * DEG, ry: -30 * DEG, rz: 10 * DEG };
+
   function cameraFacing(heading) {
     let a = -state.yaw - heading;
     a = Math.atan2(Math.sin(a), Math.cos(a));
     return a;
-  }
-
-  function applyLook(p, weight) {
-    const facing = cameraFacing(p.heading);
-    const back = Math.abs(facing) > 100 * DEG;
-    let w = state.look * weight * (back ? 0 : 1);
-    if (w <= 0.001 || !state.pointer) return;
-    const rect = canvas.getBoundingClientRect();
-    const nx = clamp((state.pointer[0] - (rect.left + rect.width / 2)) / 320, -1, 1);
-    const ny = clamp((state.pointer[1] - (rect.top + rect.height * 0.35)) / 320, -1, 1);
-    const rz = clamp(facing + nx * 40 * DEG, -60 * DEG, 60 * DEG);
-    const rx = clamp(ny * 24, -18, 6) * DEG;
-    p.head.rz = lerp(p.head.rz, rz, w);
-    p.head.rx = lerp(p.head.rx, rx, w);
   }
 
   function sceneFootball(tm, out) {
@@ -858,7 +856,6 @@
     const dist = Math.hypot(ball.pos[0], ball.pos[1] - 2);
     const look = clamp(Math.atan2(headZ - ball.pos[2], Math.max(4, dist)) * 0.5, -22 * DEG, 12 * DEG);
     p.head.rx = lerp(look, -14 * DEG, h);
-    applyLook(p, 0.25);
     if (ball.i !== state.lastTouch) {
       state.lastTouch = ball.i;
       const cp = CONTACTS[ball.i];
@@ -885,7 +882,10 @@
     p.armR.rz = 6 * DEG;
     p.armL.rx = (-55 - 3 * Math.sin(tm * 9)) * DEG;
     p.armL.rz = (-3 + 8 * Math.sin(tm * 1.7)) * DEG;
-    applyLook(p, 0.8);
+    // one glance at the camera, partway through the set
+    const g = glance(tm, 3.2, 5.2);
+    p.head.rz = lerp(p.head.rz, clamp(cameraFacing(0), -55 * DEG, 55 * DEG), g);
+    p.head.rx = lerp(p.head.rx, -4 * DEG, g);
     const bi = Math.floor(beat);
     if (bi !== state.lastBeat) {
       state.lastBeat = bi;
@@ -905,13 +905,17 @@
     p.legR.rx = p.legL.rx = -90 * DEG;
     p.legR.ry = 3 * DEG; p.legL.ry = -3 * DEG;
     p.body.rx = 6 * DEG;
-    const g = smooth(((tm % 7) - 4.8) / 0.3) * (1 - smooth(((tm % 7) - 6.2) / 0.3));
+    // once per scene: look up at the camera and give a thumbs up
+    const g = glance(tm, 4.6, 6.8);
+    const thumb = glance(tm, 4.9, 6.5);
     p.head.rx = lerp(6 * DEG, -4 * DEG, g);
     p.head.rz = lerp(0, clamp(cameraFacing(0), -55 * DEG, 55 * DEG), g);
     const tap = Math.sin(tm * 21);
-    p.armR.rx = (-62 + 3 * tap) * DEG; p.armR.rz = 14 * DEG;
+    p.armR.rx = lerp((-62 + 3 * tap) * DEG, THUMB_UP.rx, thumb);
+    p.armR.rz = lerp(14 * DEG, THUMB_UP.rz, thumb);
+    p.armR.ry = lerp(0, THUMB_UP.ry, thumb);
     p.armL.rx = (-62 - 3 * tap) * DEG; p.armL.rz = -14 * DEG;
-    applyLook(p, 1);
+    if (thumb > 0.6) out.extra.push({ part: M.thumb, m: rig(p).armR, id: 12 });
     const ci = Math.floor(tm / 1.1);
     if (ci !== state.lastTrain && reveal > 0.9) {
       state.lastTrain = ci;
@@ -976,15 +980,6 @@
     state.swing = lerp(state.swing, sinceDrag > 3 ? 1 : 0, 0.03);
     const swing = animate ? Math.sin(NOW * 2 * Math.PI / 18) * 26 * state.swing : 0;
     state.yaw = (state.yawBase + swing) * DEG;
-    // Short attention span: glance at a moving cursor for a moment, then get back
-    // to the activity and ignore the cursor for a while before looking again.
-    const pointerFresh = NOW - state.pointerT < 1.5;
-    if (state.lookFrom < 0 && pointerFresh && NOW >= state.lookAgainAt) state.lookFrom = NOW;
-    if (state.lookFrom >= 0 && (!pointerFresh || NOW - state.lookFrom > LOOK_FOR)) {
-      state.lookFrom = -1;
-      state.lookAgainAt = NOW + LOOK_COOLDOWN;
-    }
-    state.look = lerp(state.look, state.lookFrom >= 0 ? 1 : 0, 0.08);
 
     CX = AW / 2; CY = AH - 36;
     setCamera(state.yaw, state.elev * DEG);
@@ -1107,12 +1102,6 @@
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", () => { drag = null; canvas.classList.remove("dragging"); });
-
-  window.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch") return;
-    state.pointer = [e.clientX, e.clientY];
-    state.pointerT = NOW;
-  }, { passive: true });
 
   function requestFrame() {
     if (!rafId && AW) rafId = requestAnimationFrame(frame);
