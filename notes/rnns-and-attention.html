@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Notes on how recurrent neural networks work, why they struggle with long sequences, and how they led to attention.">
+  <title>Why RNNs struggle, and how they led to attention | dhruv bhardwaj</title>
+  <link rel="icon" href="data:,">
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../style.css">
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Main navigation">
+      <a href="../index.html">home</a>
+      <a href="../projects.html">projects</a>
+      <a href="../blog.html">blog</a>
+      <a href="../notes.html" aria-current="page">notes</a>
+    </nav>
+    <button id="theme-toggle" type="button" hidden>dark mode</button>
+  </header>
+
+  <main>
+    <article class="note">
+      <p class="note-meta"><a href="../notes.html">← all notes</a> · <time datetime="2026-04-01">1 apr 2026</time></p>
+      <h1>Why RNNs struggle, and how they led to attention</h1>
+
+      <h2>Core idea</h2>
+      <p>An RNN reads a sequence one step at a time. At each step it combines the current input with the hidden state from the previous step, so the hidden state works as a running memory of everything seen so far.</p>
+
+      <p>Forward pass:</p>
+      <p class="math"><var>h</var><sub>t</sub> = tanh(<var>W</var><var>x</var><sub>t</sub> + <var>U</var><var>h</var><sub>t−1</sub> + <var>b</var>)</p>
+      <ul>
+        <li><var>x</var><sub>t</sub> is the input at step <var>t</var>, and <var>h</var><sub>t−1</sub> is the previous hidden state.</li>
+        <li><var>W</var>, <var>U</var> and <var>b</var> are learned, and the same weights are reused at every step.</li>
+      </ul>
+
+      <h2>Why tanh rather than sigmoid?</h2>
+      <p>tanh squashes values into (−1, 1) and is centred on zero, while sigmoid squashes them into (0, 1). The bigger win is the gradient: tanh's derivative peaks at 1, sigmoid's at only 0.25. When we backpropagate through many steps, the gradient gets multiplied by that derivative at every step, so tanh shrinks it more slowly.</p>
+
+      <h2>Why they struggle</h2>
+      <p>Backpropagating through time multiplies the gradient by <var>U</var> and by tanh′ once per step. Over a long sequence it either shrinks towards zero (vanishing) or blows up (exploding), so the network has trouble learning links between words that are far apart. RNNs also have to process tokens one after another, which makes training hard to parallelise.</p>
+
+      <h2>The bridge to attention</h2>
+      <p>RNN encoder–decoder models squeezed the whole input sentence into the final hidden state. Attention (Bahdanau et al., 2014) let the decoder look back at <em>every</em> encoder hidden state and weight each one by how relevant it is to the word being generated. Transformers then dropped the recurrence altogether and kept only the attention.</p>
+    </article>
+  </main>
+
+  <footer>
+    <a href="https://github.com/dhruvbhrdwj">github</a>
+    <a href="https://x.com/_DhruvBhardwaj_">twitter</a>
+    <a href="https://on.soundcloud.com/5lHmh4T0WSUriXFl4X">soundcloud</a>
+  </footer>
+</body>
+</html>

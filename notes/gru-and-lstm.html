@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Notes on GRU and LSTM cells and how their gates ease the vanishing gradient problem in RNNs.">
+  <title>GRUs and LSTMs | dhruv bhardwaj</title>
+  <link rel="icon" href="data:,">
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../style.css">
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Main navigation">
+      <a href="../index.html">home</a>
+      <a href="../projects.html">projects</a>
+      <a href="../blog.html">blog</a>
+      <a href="../notes.html" aria-current="page">notes</a>
+    </nav>
+    <button id="theme-toggle" type="button" hidden>dark mode</button>
+  </header>
+
+  <main>
+    <article class="note">
+      <p class="note-meta"><a href="../notes.html">← all notes</a> · <time datetime="2026-04-20">20 apr 2026</time></p>
+      <h1>GRUs and LSTMs</h1>
+
+      <p>For comparison, a plain RNN cell:</p>
+      <p class="math"><var>h</var><sub>t</sub> = tanh(<var>W</var><var>x</var><sub>t</sub> + <var>U</var><var>h</var><sub>t−1</sub> + <var>b</var>)</p>
+      <p>The hidden state is completely rewritten at every step, which is where vanishing gradients come from (see <a href="rnns-and-attention.html">the RNN note</a>).</p>
+
+      <h2>GRU cell</h2>
+      <p>A GRU adds two gates. Each gate is a sigmoid output between 0 and 1 that works like a dial rather than an on/off threshold:</p>
+      <ul>
+        <li><strong>update gate</strong> <var>z</var><sub>t</sub>: how much of the old state to replace with new content.</li>
+        <li><strong>reset gate</strong> <var>r</var><sub>t</sub>: how much of the old state to use when proposing that new content.</li>
+      </ul>
+      <div class="math">
+        <p><var>z</var><sub>t</sub> = σ(<var>W</var><sub>z</sub><var>x</var><sub>t</sub> + <var>U</var><sub>z</sub><var>h</var><sub>t−1</sub> + <var>b</var><sub>z</sub>)</p>
+        <p><var>r</var><sub>t</sub> = σ(<var>W</var><sub>r</sub><var>x</var><sub>t</sub> + <var>U</var><sub>r</sub><var>h</var><sub>t−1</sub> + <var>b</var><sub>r</sub>)</p>
+        <p><var>h̃</var><sub>t</sub> = tanh(<var>W</var><sub>h</sub><var>x</var><sub>t</sub> + <var>U</var><sub>h</sub>(<var>r</var><sub>t</sub> ⊙ <var>h</var><sub>t−1</sub>) + <var>b</var><sub>h</sub>)</p>
+        <p><var>h</var><sub>t</sub> = (1 − <var>z</var><sub>t</sub>) ⊙ <var>h</var><sub>t−1</sub> + <var>z</var><sub>t</sub> ⊙ <var>h̃</var><sub>t</sub></p>
+      </div>
+      <p>The new state is a blend of the old state and the candidate <var>h̃</var><sub>t</sub>. When <var>z</var><sub>t</sub> is close to 0, the old state passes through almost unchanged, and so does its gradient. This eases the vanishing gradient problem; it doesn't remove it.</p>
+
+      <h2>LSTM</h2>
+      <p>Same idea, but with 3 gates instead of 2: <strong>forget</strong>, <strong>input</strong> and <strong>output</strong>. An LSTM also keeps a separate cell state <var>c</var><sub>t</sub> alongside the hidden state. The cell state is updated by adding to it rather than overwriting it, which gives gradients a cleaner path back through time.</p>
+      <p>A GRU merges the cell and hidden state into one and drops a gate, so it has fewer parameters and often trains about as well.</p>
+    </article>
+  </main>
+
+  <footer>
+    <a href="https://github.com/dhruvbhrdwj">github</a>
+    <a href="https://x.com/_DhruvBhardwaj_">twitter</a>
+    <a href="https://on.soundcloud.com/5lHmh4T0WSUriXFl4X">soundcloud</a>
+  </footer>
+</body>
+</html>

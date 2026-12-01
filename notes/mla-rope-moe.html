@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Notes on multi-head latent attention, rotary positional embeddings, mixture of experts and the SwiGLU feed-forward block.">
+  <title>MLA, RoPE and mixture of experts | dhruv bhardwaj</title>
+  <link rel="icon" href="data:,">
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../style.css">
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Main navigation">
+      <a href="../index.html">home</a>
+      <a href="../projects.html">projects</a>
+      <a href="../blog.html">blog</a>
+      <a href="../notes.html" aria-current="page">notes</a>
+    </nav>
+    <button id="theme-toggle" type="button" hidden>dark mode</button>
+  </header>
+
+  <main>
+    <article class="note">
+      <p class="note-meta"><a href="../notes.html">← all notes</a> · <time datetime="2026-03-30">30 mar 2026</time></p>
+      <h1>MLA, RoPE and mixture of experts</h1>
+
+      <h2>Quick recap: Q, K and V</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Component</th><th scope="col">Role</th><th scope="col">Analogy</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Query (Q) 🔍</th><td>What I'm looking for.</td><td>The search term you type into Google.</td></tr>
+            <tr><th scope="row">Key (K) 🏷️</th><td>What this token contains.</td><td>The titles and tags of the search results.</td></tr>
+            <tr><th scope="row">Value (V) 📄</th><td>The actual information.</td><td>The content of the page you click on.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>MLA: multi-head latent attention</h2>
+      <p>MLA is a compressed version of multi-head attention (MHA).</p>
+      <p>In MHA, every head has its own query, key and value projections. When the model generates text, it stores the keys and values of every previous token, for every head in every layer, so it doesn't have to recompute them. That's the <strong>KV cache</strong>, and it gets very large as the context grows.</p>
+      <p>MLA shrinks it with <strong>low-rank compression</strong>: each token's keys and values are compressed together into one small latent vector, and only that vector is cached. The full keys and values are projected back up from it when they're needed. DeepSeek also compresses the queries, but that only saves activation memory during training; queries are never cached.</p>
+
+      <h2>Positional embeddings</h2>
+      <ul>
+        <li>Attention on its own has no sense of word order: shuffle the input tokens and each token gets exactly the same output, just in a different place. Position has to be added in.</li>
+        <li>How related two words are is already handled by Q and K. The positional part should tell the model how far apart they are.</li>
+        <li>What matters is relative position. Two words three tokens apart should interact the same way whether they're at the start or the end of a long sequence.</li>
+      </ul>
+      <p>That's what RoPE gives us.</p>
+
+      <h3>RoPE: rotary positional embeddings</h3>
+      <p>RoPE <strong>rotates</strong> Q and K (not V) by an angle proportional to the token's position. The query at position <var>m</var> is rotated by <var>m</var>θ and the key at position <var>n</var> by <var>n</var>θ. In practice the vector is split into pairs of dimensions, and each pair rotates at its own frequency.</p>
+      <p>One nice property of rotation is that it keeps a vector's length (its norm) the same, so whatever meaning is carried in the magnitude survives.</p>
+      <p>The attention score is a dot product, and the dot product of two rotated vectors only depends on the difference between their angles:</p>
+      <p class="math">⟨<var>R</var><sub>m</sub><var>q</var>, <var>R</var><sub>n</sub><var>k</var>⟩ = ⟨<var>q</var>, <var>R</var><sub>n−m</sub><var>k</var>⟩</p>
+      <p>So the score depends on <var>m</var> − <var>n</var>, not on <var>m</var> and <var>n</var> themselves. Any two tokens the same distance apart are treated the same way: relative position, for free.</p>
+
+      <h2>MoE: mixture of experts</h2>
+      <p>We replace the single feed-forward block in each Transformer layer with several feed-forward blocks (the <strong>experts</strong>) plus a small <strong>router</strong>. For each token, the router picks a few experts, and only those run.</p>
+      <p>This raises the total parameter count a lot, but the compute per token stays close to a much smaller dense model, because most experts sit idle for any given token. That's why MoE models are called <strong>sparse</strong>. The catch is that every expert still has to be held in memory, so MoE saves compute, not memory.</p>
+      <p>DeepSeek's MoE adds <strong>shared experts</strong>: experts that every token goes through, alongside the routed ones. Common knowledge lives in the shared experts, so the routed experts don't each have to learn it again.</p>
+
+      <h3>The feed-forward block (SwiGLU)</h3>
+      <p>The feed-forward block used in most recent LLMs, and inside each expert:</p>
+      <p class="math">FFN(<var>x</var>) = <var>W</var><sub>down</sub> ( SiLU(<var>W</var><sub>gate</sub><var>x</var>) ⊙ <var>W</var><sub>up</sub><var>x</var> )</p>
+      <ol>
+        <li>Project the input twice: once through the <strong>gate</strong> layer, once through the <strong>up</strong> (value) layer.</li>
+        <li>Apply SiLU to the gate output.</li>
+        <li>Multiply the two element by element.</li>
+        <li>Project back <strong>down</strong> to the model's dimension.</li>
+      </ol>
+    </article>
+  </main>
+
+  <footer>
+    <a href="https://github.com/dhruvbhrdwj">github</a>
+    <a href="https://x.com/_DhruvBhardwaj_">twitter</a>
+    <a href="https://on.soundcloud.com/5lHmh4T0WSUriXFl4X">soundcloud</a>
+  </footer>
+</body>
+</html>
