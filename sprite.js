@@ -1095,7 +1095,7 @@
     if (!drag.moved && Math.hypot(dx, dy) < 5) return;
     drag.moved = true;
     canvas.classList.add("dragging");
-    state.yawBase = drag.yaw - dx * 0.55;
+    state.yawBase = drag.yaw + dx * 0.55;
     state.elev = clamp(drag.elev + dy * 0.25, 14, 60);
     state.lastDrag = NOW;
     requestFrame();
